@@ -96,21 +96,14 @@ def compile_protos():
         f"grpcio-tools{GRPCIO_VERSION}",
     ])
 
-  # If VERSION is present here, we're likely installing from an sdist,
-  # so there's no need to compile the protos (they should be already
-  # compiled).
-  if os.path.exists(os.path.join(THIS_DIRECTORY, "VERSION")):
-    return
-
   proto_files = []
-  for dir_path, _, filenames in os.walk(os.path.join(THIS_DIRECTORY, "..")):
+  for dir_path, _, filenames in os.walk(THIS_DIRECTORY):
     for filename in filenames:
       if filename.endswith(".proto"):
         proto_files.append(os.path.join(dir_path, filename))
   if not proto_files:
     return
 
-  root_dir = os.path.join(THIS_DIRECTORY, "..")
   protoc_command = [
       sys.executable,
       "-m",
@@ -120,10 +113,10 @@ def compile_protos():
       "--grpc_python_out",
       THIS_DIRECTORY,
       "--proto_path",
-      root_dir,
+      THIS_DIRECTORY,
   ]
   protoc_command.extend(proto_files)
-  subprocess.check_call(protoc_command, cwd=root_dir)
+  subprocess.check_call(protoc_command, cwd=THIS_DIRECTORY)
 
 
 class Sdist(sdist):
@@ -133,9 +126,10 @@ class Sdist(sdist):
     sdist.make_release_tree(self, base_dir, files)
 
     sdist_version_file = os.path.join(base_dir, "VERSION")
-    if os.path.exists(sdist_version_file):
-      os.remove(sdist_version_file)
-    shutil.copy(os.path.join(THIS_DIRECTORY, "../VERSION"), sdist_version_file)
+    if not os.path.exists(sdist_version_file):
+      shutil.copy(
+          os.path.join(THIS_DIRECTORY, "../VERSION"), sdist_version_file
+      )
 
   def run(self):
     compile_protos()
