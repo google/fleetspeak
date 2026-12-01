@@ -1,0 +1,17 @@
+[build-system]
+requires = []
+build-backend = "_build_backend"
+backend-path = ["."]
+
+[project]
+name = "fleetspeak-client-bin"
+dynamic = ["version"]
+description = "Fleetspeak client binaries"
+license = "Apache-2.0"
+maintainers = [
+  {name = "GRR Development Team", email = "grr-dev@googlegroups.com"},
+]
+requires-python = ">=3.9"
+
+[project.urls]
+Homepage = "https://github.com/google/fleetspeak"

@@ -1,0 +1,25 @@
+[build-system]
+requires = [
+  "setuptools>=77",
+]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "frr_python"
+version = "0.0.0"
+description = "Frr server and client services"
+license = "Apache-2.0"
+maintainers = [
+  {name = "GRR Development Team", email = "grr-dev@googlegroups.com"},
+]
+requires-python = ">=3.9"
+dependencies = [
+  "absl-py>=0.8.0",
+  "fleetspeak>=0.1.7",
+]
+
+[project.urls]
+Homepage = "https://github.com/google/fleetspeak/tree/master/frr_python"
+
+[tool.setuptools]
+py-modules = ["frr_client", "frr_server"]

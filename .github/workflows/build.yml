@@ -34,7 +34,6 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.13'
-          pip-version: '25.2'
       - uses: actions/cache@v3
         with:
           path: ~/.cache/pip
@@ -121,12 +120,24 @@ jobs:
           # We generate manylinux1_x86_64 manylinux2010_x86_64 packages, which are supported.
           # Create client wheel
           dpkg --extract ./fleetspeak-client_$(cat ../VERSION)_amd64.deb client-package-root
-          python client-wheel/setup.py --package-root=client-package-root --version=$(cat ../VERSION) -- bdist_wheel --platform-name=manylinux1_x86_64
-          python client-wheel/setup.py --package-root=client-package-root --version=$(cat ../VERSION) -- bdist_wheel --platform-name=manylinux2010_x86_64
+          pip wheel --no-deps --no-cache-dir --no-build-isolation --wheel-dir=dist \
+            -C package-root=../client-package-root \
+            -C platform-name=manylinux1_x86_64 \
+            ./client-wheel
+          pip wheel --no-deps --no-cache-dir --no-build-isolation --wheel-dir=dist \
+            -C package-root=../client-package-root \
+            -C platform-name=manylinux2010_x86_64 \
+            ./client-wheel
           # Create server wheel
           dpkg --extract ./fleetspeak-server_$(cat ../VERSION)_amd64.deb server-package-root
-          python server-wheel/setup.py --package-root=server-package-root --version=$(cat ../VERSION) -- bdist_wheel --platform-name=manylinux1_x86_64
-          python server-wheel/setup.py --package-root=server-package-root --version=$(cat ../VERSION) -- bdist_wheel --platform-name=manylinux2010_x86_64
+          pip wheel --no-deps --no-cache-dir --no-build-isolation --wheel-dir=dist \
+            -C package-root=../server-package-root \
+            -C platform-name=manylinux1_x86_64 \
+            ./server-wheel
+          pip wheel --no-deps --no-cache-dir --no-build-isolation --wheel-dir=dist \
+            -C package-root=../server-package-root \
+            -C platform-name=manylinux2010_x86_64 \
+            ./server-wheel
           # Copy wheels
           cp dist/*.whl $DEPLOY_PATH
       - if: ${{ github.event_name == 'push' }}
@@ -147,11 +158,9 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.13'
-          pip-version: '25.2'
       - name: Install dependencies
         run: |
           powershell Install-WindowsFeature Net-Framework-Core
-          pip install setuptools wheel
       - name: Build installers
         shell: bash
         run: |
@@ -166,7 +175,9 @@ jobs:
           mkdir pkg-root
           cp fleetspeak-client.exe pkg-root
           cp fleetspeak/client-win/fleetspeak_lib.wxs pkg-root
-          python fleetspeak/client-wheel/setup.py --package-root pkg-root --version=$(cat VERSION) bdist_wheel
+          pip wheel --no-deps --no-cache-dir --no-build-isolation --wheel-dir=dist \
+            -C package-root=../../pkg-root \
+            ./fleetspeak/client-wheel
           cp dist/*.whl $DEPLOY_PATH
           ls -la $DEPLOY_PATH
       - if: ${{ github.event_name == 'push' }}
@@ -187,10 +198,6 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.13'
-          pip-version: '25.2'
-      - name: Install dependencies
-        run: |
-          pip install setuptools wheel
       - name: Build installers
         run: |
           go build -o fleetspeak-client ./cmd/fleetspeak_client/fleetspeak_client.go
@@ -202,7 +209,9 @@ jobs:
           cd ../..
           cp ./fleetspeak/client-mac/work/fleetspeak-client-*.pkg $DEPLOY_PATH
           # Build client wheel
-          python fleetspeak/client-wheel/setup.py --package-root=fleetspeak/client-mac/work/pkg_root --version=$(cat VERSION) bdist_wheel
+          pip wheel --no-deps --no-cache-dir --no-build-isolation --wheel-dir=dist \
+            -C package-root=../client-mac/work/pkg_root \
+            ./fleetspeak/client-wheel
           cp dist/*.whl $DEPLOY_PATH
           ls -la $DEPLOY_PATH
       - if: ${{ github.event_name == 'push' }}
@@ -227,7 +236,6 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.13'
-          pip-version: '25.2'
       - name: Install dependencies
         run: |
           pip install setuptools wheel pytest
@@ -261,7 +269,6 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.13'
-          pip-version: '25.2'
       - name: Install dependencies
         shell: bash
         run: |
