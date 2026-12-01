@@ -18,6 +18,7 @@ package signatures
 
 import (
 	"crypto/x509"
+	"fmt"
 	"time"
 
 	log "github.com/golang/glog"
@@ -29,6 +30,15 @@ import (
 	fspb "github.com/google/fleetspeak/fleetspeak/src/common/proto/fleetspeak"
 )
 
+const (
+	// maxSignaturesPerContact limits the number of extra signatures processed per
+	// contact to bound per-contact hashing and certificate parsing work.
+	maxSignaturesPerContact = 10
+	// maxCertificatesPerSignature limits the certificate chain length per
+	// signature to bound per-signature certificate parsing work.
+	maxCertificatesPerSignature = 10
+)
+
 var logLimiter = rate.NewLimiter(rate.Every(30*time.Second), 50)
 
 // ValidateWrappedContactData examines the extra signatures included
@@ -36,6 +46,14 @@ var logLimiter = rate.NewLimiter(rate.Every(30*time.Second), 50)
 func ValidateWrappedContactData(id common.ClientID, cd *fspb.WrappedContactData) ([]authorizer.SignatureInfo, error) {
 	if len(cd.Signatures) == 0 {
 		return nil, nil
+	}
+	if len(cd.Signatures) > maxSignaturesPerContact {
+		return nil, fmt.Errorf("contact contains %d signatures, only %d allowed", len(cd.Signatures), maxSignaturesPerContact)
+	}
+	for i, sig := range cd.Signatures {
+		if len(sig.Certificate) > maxCertificatesPerSignature {
+			return nil, fmt.Errorf("signature %d contains %d certificates, only %d allowed", i, len(sig.Certificate), maxCertificatesPerSignature)
+		}
 	}
 	res := make([]authorizer.SignatureInfo, 0, len(cd.Signatures))
 

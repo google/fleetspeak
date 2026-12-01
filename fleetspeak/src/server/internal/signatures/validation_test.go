@@ -183,3 +183,48 @@ func TestValidateWrappedContactData_InvalidCertificate(t *testing.T) {
 		t.Errorf("ValidateWrappedContactData() = %v, nil; want non-nil error for malformed certificate", got)
 	}
 }
+
+func TestValidateWrappedContactData_Limits(t *testing.T) {
+	contactData := []byte("test contact data")
+	certDER, validSig := makeTestCertAndSig(t, contactData)
+
+	repeatSig := func(n int, certs [][]byte) []*fspb.Signature {
+		sigs := make([]*fspb.Signature, n)
+		for i := range sigs {
+			sigs[i] = &fspb.Signature{
+				Certificate: certs,
+				Algorithm:   int32(x509.ECDSAWithSHA256),
+				Signature:   validSig,
+			}
+		}
+		return sigs
+	}
+	repeatCert := func(n int) [][]byte {
+		certs := make([][]byte, n)
+		for i := range certs {
+			certs[i] = certDER
+		}
+		return certs
+	}
+
+	testCases := []struct {
+		name    string
+		sigs    []*fspb.Signature
+		wantErr bool
+	}{
+		{"at_signature_limit", repeatSig(maxSignaturesPerContact, repeatCert(1)), false},
+		{"over_signature_limit", repeatSig(maxSignaturesPerContact+1, repeatCert(1)), true},
+		{"at_certificate_limit", repeatSig(1, repeatCert(maxCertificatesPerSignature)), false},
+		{"over_certificate_limit", repeatSig(1, repeatCert(maxCertificatesPerSignature+1)), true},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			wcd := &fspb.WrappedContactData{ContactData: contactData, Signatures: tc.sigs}
+			_, err := ValidateWrappedContactData(common.ClientID{}, wcd)
+			if (err != nil) != tc.wantErr {
+				t.Errorf("ValidateWrappedContactData() err = %v, wantErr = %v", err, tc.wantErr)
+			}
+		})
+	}
+}
