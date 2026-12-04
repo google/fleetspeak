@@ -19,7 +19,6 @@ package execution
 import (
 	"context"
 	"errors"
-	"flag"
 	"fmt"
 	"os"
 	"os/exec"
@@ -27,6 +26,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"flag"
 	log "github.com/golang/glog"
 	"golang.org/x/sync/errgroup"
 	"google.golang.org/protobuf/proto"

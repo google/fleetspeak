@@ -1,7 +1,6 @@
 package main
 
 import (
-	"flag"
 	"fmt"
 	"io"
 	"log"
@@ -11,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"flag"
 	"github.com/google/fleetspeak/fleetspeak/src/e2etesting/balancer/proxyproto"
 )
 

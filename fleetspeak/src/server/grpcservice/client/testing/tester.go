@@ -17,11 +17,11 @@ package main
 
 import (
 	"context"
-	"flag"
 	"net"
 	"path"
 	"time"
 
+	"flag"
 	log "github.com/golang/glog"
 	anypb "google.golang.org/protobuf/types/known/anypb"
 

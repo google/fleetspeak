@@ -1,12 +1,12 @@
 package main
 
 import (
-	"flag"
 	"fmt"
 	"io/ioutil"
 	"os"
 	"strings"
 
+	"flag"
 	"github.com/google/fleetspeak/fleetspeak/src/e2etesting/setup"
 )
 

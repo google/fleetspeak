@@ -1,7 +1,6 @@
 package cloudtesting_test
 
 import (
-	"flag"
 	"fmt"
 	"io/ioutil"
 	"os"
@@ -10,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"flag"
 	"github.com/google/fleetspeak/fleetspeak/src/e2etesting/setup"
 	"github.com/google/fleetspeak/fleetspeak/src/e2etesting/tests"
 )
@@ -21,8 +21,6 @@ var (
 )
 
 func TestCloudEndToEnd(t *testing.T) {
-	flag.Parse()
-
 	if *numClients == 0 {
 		t.Skip("num_clients flag is required to run this test.")
 	}

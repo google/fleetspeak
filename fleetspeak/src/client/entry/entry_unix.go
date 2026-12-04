@@ -4,7 +4,6 @@ package entry
 
 import (
 	"context"
-	"flag"
 	"fmt"
 	"os"
 	"os/signal"
@@ -17,6 +16,7 @@ import (
 
 	"github.com/google/fleetspeak/fleetspeak/src/common/fscontext"
 
+	"flag"
 	log "github.com/golang/glog"
 )
 

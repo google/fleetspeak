@@ -16,9 +16,9 @@
 package main
 
 import (
-	"flag"
 	"sync"
 
+	"flag"
 	log "github.com/golang/glog"
 
 	"github.com/google/fleetspeak/fleetspeak/src/client/channel"

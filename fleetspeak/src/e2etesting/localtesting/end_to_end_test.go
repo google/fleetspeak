@@ -1,11 +1,11 @@
 package localtesting_test
 
 import (
-	"flag"
 	"os"
 	"path/filepath"
 	"testing"
 
+	"flag"
 	"github.com/google/fleetspeak/fleetspeak/src/e2etesting/setup"
 	"github.com/google/fleetspeak/fleetspeak/src/e2etesting/tests"
 )
@@ -20,7 +20,6 @@ var (
 )
 
 func parseFlags() {
-	flag.Parse()
 	for flagVar, envVarName := range map[*string]string{
 		mysqlAddress:  "MYSQL_TEST_ADDR",
 		mysqlUsername: "MYSQL_TEST_USER",

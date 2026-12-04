@@ -16,7 +16,6 @@
 package main
 
 import (
-	"flag"
 	"fmt"
 	"math/rand"
 	"os"
@@ -25,6 +24,7 @@ import (
 	"strconv"
 	"time"
 
+	"flag"
 	log "github.com/golang/glog"
 
 	"github.com/google/fleetspeak/fleetspeak/src/client/daemonservice/client"
