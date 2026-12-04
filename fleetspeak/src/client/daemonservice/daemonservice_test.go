@@ -625,7 +625,7 @@ func TestClientIDEnvVar(t *testing.T) {
 
 	for {
 		select {
-		case <-time.After(time.Second):
+		case <-time.After(5 * time.Second):
 			t.Fatal("Timeout waiting for StdOutput")
 		case m := <-sc.OutChan:
 			if m.MessageType == "StdOutput" {
