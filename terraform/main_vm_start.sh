@@ -47,8 +47,7 @@ cd $HOME/go/src/github.com/google/fleetspeak/
 
 ln -fs /usr/bin/python3 /usr/bin/python
 
-pip3 install --user --upgrade setuptools wheel
-python3 frr_python/setup.py bdist_wheel
+pip3 wheel --no-deps --wheel-dir=frr_python/dist ./frr_python
 
 gcloud storage cp frr_python/dist/* ${storage_bucket_url}/frr_python/wheel/
 pip3 install fleetspeak
