@@ -1,0 +1,28 @@
+[build-system]
+requires = [
+  "hatchling>=1.27",
+]
+build-backend = "hatchling.build"
+
+[project]
+name = "fleetspeak-client-bin"
+dynamic = ["version"]
+description = "Fleetspeak client binaries"
+license = "Apache-2.0"
+maintainers = [
+  {name = "GRR Development Team", email = "grr-dev@googlegroups.com"},
+]
+requires-python = ">=3.9"
+
+[project.urls]
+Homepage = "https://github.com/google/fleetspeak"
+
+[tool.hatch.version]
+path = "../../VERSION"
+pattern = "(?P<version>\\S+)"
+
+[tool.hatch.build.targets.wheel]
+bypass-selection = true
+core-metadata-version = "2.4"
+
+[tool.hatch.build.targets.wheel.hooks.custom]
