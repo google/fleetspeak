@@ -17,12 +17,16 @@ package grpcservice
 import (
 	"context"
 	"net"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	log "github.com/golang/glog"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/status"
 
 	"github.com/google/fleetspeak/fleetspeak/src/common/anypbtest"
 	"github.com/google/fleetspeak/fleetspeak/src/server/sertesting"
@@ -141,5 +145,113 @@ func TestFactory(t *testing.T) {
 	m := <-msgs
 	if m.MessageType != "Test Message" {
 		t.Errorf("Expected Test Message, got: %v", m)
+	}
+}
+
+type funcProcessorServer struct {
+	ggrpc.UnimplementedProcessorServer
+
+	fn func(context.Context, *fspb.Message) error
+}
+
+func (s *funcProcessorServer) Process(ctx context.Context, m *fspb.Message) (*fspb.EmptyMessage, error) {
+	return &fspb.EmptyMessage{}, s.fn(ctx, m)
+}
+
+func startFuncServer(t *testing.T, fn func(context.Context, *fspb.Message) error) (*GRPCService, func()) {
+	t.Helper()
+	l, err := net.Listen("tcp", "localhost:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	gs := grpc.NewServer()
+	ggrpc.RegisterProcessorServer(gs, &funcProcessorServer{fn: fn})
+	go gs.Serve(l)
+
+	con, err := grpc.DialContext(context.Background(), l.Addr().String(), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		gs.Stop()
+		t.Fatal(err)
+	}
+	svc := NewGRPCService(con)
+	sctx := sertesting.FakeContext{}
+	svc.Start(&sctx)
+	return svc, func() {
+		svc.Stop()
+		gs.Stop()
+	}
+}
+
+func TestProcessMessagePermanentErrorDoesNotRetry(t *testing.T) {
+	var calls atomic.Int32
+	svc, cleanup := startFuncServer(t, func(ctx context.Context, m *fspb.Message) error {
+		calls.Add(1)
+		return status.Error(codes.AlreadyExists, "permanent failure")
+	})
+	defer cleanup()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	err := svc.ProcessMessage(ctx, &fspb.Message{MessageType: "Test"})
+	if err == nil {
+		t.Fatalf("ProcessMessage() = nil, want error with code %v", codes.AlreadyExists)
+	}
+	if service.IsTemporary(err) {
+		t.Errorf("service.IsTemporary(%v) = true, want false", err)
+	}
+	if got := status.Code(err); got != codes.AlreadyExists {
+		t.Errorf("status.Code(%v) = %v, want %v", err, got, codes.AlreadyExists)
+	}
+	if got := calls.Load(); got != 1 {
+		t.Errorf("Process called %d times, want 1", got)
+	}
+}
+
+func TestProcessMessageTemporaryErrorReturnsTemporaryOnContextDone(t *testing.T) {
+	var calls atomic.Int32
+	svc, cleanup := startFuncServer(t, func(reqCtx context.Context, m *fspb.Message) error {
+		calls.Add(1)
+		return status.Error(codes.Unavailable, "temporary failure")
+	})
+	defer cleanup()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+	defer cancel()
+
+	err := svc.ProcessMessage(ctx, &fspb.Message{MessageType: "Test"})
+	if err == nil || !service.IsTemporary(err) {
+		t.Fatalf("ProcessMessage() = %v, want TemporaryError", err)
+	}
+	te, ok := err.(service.TemporaryError)
+	if !ok {
+		t.Fatalf("ProcessMessage() error type = %T, want service.TemporaryError", err)
+	}
+	if got := status.Code(te.E); got != codes.Unavailable {
+		t.Errorf("status.Code(%v) = %v, want %v", te.E, got, codes.Unavailable)
+	}
+	if got := calls.Load(); got != 1 {
+		t.Errorf("Process called %d times, want 1", got)
+	}
+}
+
+func TestProcessMessageTemporaryErrorRetriesAndSucceeds(t *testing.T) {
+	var calls atomic.Int32
+	svc, cleanup := startFuncServer(t, func(ctx context.Context, m *fspb.Message) error {
+		if calls.Add(1) == 1 {
+			return status.Error(codes.Unavailable, "transient failure")
+		}
+		return nil
+	})
+	defer cleanup()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	if err := svc.ProcessMessage(ctx, &fspb.Message{MessageType: "Test"}); err != nil {
+		t.Errorf("ProcessMessage() = %v, want nil", err)
+	}
+	if got := calls.Load(); got != 2 {
+		t.Errorf("Process called %d times, want 2", got)
 	}
 }

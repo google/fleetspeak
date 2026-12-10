@@ -94,6 +94,27 @@ func (s *GRPCService) Update(c *grpc.ClientConn) {
 	}
 }
 
+func isTemporaryError(err error) bool {
+	// Tell Fleetspeak to retry (minutes later) in the most obviously retryable
+	// cases. Assume permission issues are configuration errors which will be
+	// fixed eventually.
+	s, ok := status.FromError(err)
+	if !ok {
+		return false
+	}
+	switch s.Code() {
+	case codes.DeadlineExceeded,
+		codes.Unavailable,
+		codes.Aborted,
+		codes.Canceled,
+		codes.Unauthenticated,
+		codes.PermissionDenied:
+		return true
+	default:
+		return false
+	}
+}
+
 func (s *GRPCService) ProcessMessage(ctx context.Context, m *fspb.Message) error {
 	var err error
 	d := time.Second
@@ -105,36 +126,23 @@ func (s *GRPCService) ProcessMessage(ctx context.Context, m *fspb.Message) error
 	}
 
 	// TODO: Remove retry logic when possible.
-L:
 	for {
 		_, err = s.client.Process(ctx, m)
 		if err == nil {
 			return nil
 		}
+		if !isTemporaryError(err) {
+			return err
+		}
 		t := time.NewTimer(d)
 		select {
 		case <-ctx.Done():
 			t.Stop()
-			break L
+			return service.TemporaryError{E: err}
 		case <-t.C:
 			d = d * 2
 		}
 	}
-	// Tell Fleetspeak to retry (minutes later) in the most obviously retryable
-	// cases. Assume permission issues are configuration errors which will be
-	// fixed eventually.
-	if s, ok := status.FromError(err); ok {
-		c := s.Code()
-		if c == codes.DeadlineExceeded ||
-			c == codes.Unavailable ||
-			c == codes.Aborted ||
-			c == codes.Canceled ||
-			c == codes.Unauthenticated ||
-			c == codes.PermissionDenied {
-			err = service.TemporaryError{E: err}
-		}
-	}
-	return err
 }
 
 // Factory is a server.ServiceFactory that creates a GRPCService.
